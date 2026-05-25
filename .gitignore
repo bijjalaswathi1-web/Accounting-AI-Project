@@ -1,0 +1,11 @@
+# .gitignore
+# Ignore environment files and sensitive config
+.env
+*.env
+supabase/config.toml
+# Ignore node_modules and build outputs
+node_modules/
+dist/
+build/
+# Ignore local Supabase secrets
+supabase/.env

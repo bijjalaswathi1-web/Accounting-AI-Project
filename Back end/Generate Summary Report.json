@@ -1,0 +1,141 @@
+{
+  "name": "Generate Summary Report",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generate-summary",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "68d06481-34eb-49dd-ab5c-a0ed81fc9fe6",
+      "name": "Webhook",
+      "webhookId": "bb5d0501-d312-4840-b8ba-3946cfbb0f70"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI financial assistant for a personal expense management app called Everything Count.\n\nAnalyze the user's last six months of expenses.\n\nYour tasks:\n- identify top spending categories\n- identify top vendors\n- identify recurring subscriptions\n- identify spending trends\n- identify overspending patterns\n- generate smart savings suggestions\n- generate a professional monthly summary report\n\nExpense data:\n{{ JSON.stringify($json.expenses) }}\n\nUser:\n{{ $json.user_name }}\n\nCurrency:\n{{ $json.currency }}\n\nIMPORTANT:\n- Return ONLY valid JSON\n- No markdown\n- No code blocks\n- No explanations outside JSON\n\nReturn EXACTLY this structure:\n\n{\n  \"summary\": \"\",\n  \"top_categories\": [],\n  \"top_vendors\": [],\n  \"subscriptions\": [],\n  \"monthly_insights\": [],\n  \"savings_suggestions\": [],\n  \"formatted_report\": \"\"\n}\n\nRules:\n- formatted_report must be readable plain text\n- Keep report concise and professional\n- Mention important spending trends\n- Mention recurring subscriptions if detected\n- Mention overspending categories if detected\n- Savings suggestions should be practical",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "c9660631-1b8f-4ee2-b6dc-21f230180641",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        240
+      ],
+      "id": "c8d80f43-611d-4039-9b61-b67d96aa386c",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GOOGLE_PALM_API_ID",
+          "name": "YOUR_GOOGLE_GEMINI_API_ACCOUNT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = \"\";\n\n// Handle Gemini output safely\nif ($json.output) {\n  raw = $json.output;\n} else if ($json.text) {\n  raw = $json.text;\n} else {\n  raw = JSON.stringify($json);\n}\n\n// Remove markdown wrappers if present\nraw = raw\n  .replace(/```json/g, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\nlet parsed;\n\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n\n  parsed = {\n    summary: \"Fallback parsing used.\",\n    formatted_report: raw,\n    top_categories: [],\n    top_vendors: [],\n    subscriptions: [],\n    monthly_insights: [],\n    savings_suggestions: []\n  };\n}\n\nreturn [\n  {\n    json: {\n      success: true,\n      fileName: \"everything-count-summary.txt\",\n      reportText: parsed.formatted_report,\n      reportData: parsed\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "e4918cf1-79dd-452f-a52e-ae8aa7d04abb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        768,
+        0
+      ],
+      "id": "5e7bb325-66d4-4119-b112-418625af1bfd",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d549d18b-1e8f-4b70-8219-23736717ac1d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "14fa937e0bc05600097c161b0a85852c14c241b914730361486d8f34ff1653cf"
+  },
+  "id": "50kyqp1HLukfBNDv",
+  "tags": []
+}
